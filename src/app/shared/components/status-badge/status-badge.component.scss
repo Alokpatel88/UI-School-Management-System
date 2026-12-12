@@ -1,0 +1,21 @@
+.badge {
+  @apply inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold tracking-wide transition-transform duration-150 hover:scale-[1.03];
+}
+.badge-dot {
+  @apply w-1.5 h-1.5 rounded-full bg-current;
+}
+.badge-emerald {
+  @apply bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-500/30;
+}
+.badge-indigo {
+  @apply bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-500/30;
+}
+.badge-amber {
+  @apply bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-500/30;
+}
+.badge-rose {
+  @apply bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-200/80 dark:border-rose-500/30;
+}
+.badge-slate {
+  @apply bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700;
+}

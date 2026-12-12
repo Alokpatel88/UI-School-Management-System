@@ -1,0 +1,17 @@
+@if (open()) {
+  <div class="drawer-backdrop" (click)="closed.emit()"></div>
+  <aside class="drawer-panel animate-slide-in-right" role="dialog" aria-modal="true">
+    <div class="drawer-header">
+      <div>
+        <h2 class="font-display text-lg font-bold text-slate-900 dark:text-white">{{ title() }}</h2>
+        @if (subtitle()) {
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{{ subtitle() }}</p>
+        }
+      </div>
+      <button type="button" (click)="closed.emit()" class="close-btn" aria-label="Close drawer">✕</button>
+    </div>
+    <div class="drawer-body">
+      <ng-content />
+    </div>
+  </aside>
+}

@@ -1,0 +1,133 @@
+<div class="min-h-screen flex erp-canvas-bg">
+  <!-- Mobile Backdrop -->
+  @if (mobileMenuOpen()) {
+    <div
+      (click)="mobileMenuOpen.set(false)"
+      class="fixed inset-0 z-30 bg-slate-950/50 backdrop-blur-sm lg:hidden"
+    ></div>
+  }
+
+  <!-- Collapsible Sidebar -->
+  <aside
+    class="sidebar"
+    [class.sidebar-collapsed]="sidebarCollapsed()"
+    [class.translate-x-0]="mobileMenuOpen()"
+    [class.-translate-x-full]="!mobileMenuOpen()"
+  >
+    <div class="h-16 px-4 flex items-center justify-between border-b border-slate-200/80 dark:border-slate-800/80 shrink-0">
+      <a routerLink="/" class="flex items-center gap-2.5 group min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white font-display font-bold flex items-center justify-center text-sm shadow-md shadow-blue-600/25 shrink-0">
+          S
+        </div>
+        @if (!sidebarCollapsed()) {
+          <div class="min-w-0">
+            <span class="font-display font-bold text-slate-900 dark:text-white tracking-tight block leading-none truncate">SMR ERP</span>
+            <span class="text-[10px] font-semibold uppercase tracking-widest text-blue-600 dark:text-blue-400">Enterprise</span>
+          </div>
+        }
+      </a>
+
+      <!-- Desktop Collapse Toggle -->
+      <button
+        type="button"
+        (click)="toggleCollapse()"
+        [title]="sidebarCollapsed() ? 'Expand Sidebar' : 'Collapse Sidebar'"
+        class="hidden lg:flex w-7 h-7 rounded-lg items-center justify-center text-xs text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+      >
+        {{ sidebarCollapsed() ? '»' : '«' }}
+      </button>
+
+      <!-- Mobile Close -->
+      <button type="button" (click)="mobileMenuOpen.set(false)" class="lg:hidden text-slate-500 hover:text-slate-900 dark:hover:text-white">✕</button>
+    </div>
+
+    <!-- Active Tenant Pill -->
+    <div class="px-3.5 py-2.5 border-b border-slate-200/80 dark:border-slate-800/80 bg-slate-50/70 dark:bg-slate-900/40 shrink-0">
+      @if (!sidebarCollapsed()) {
+        <div class="text-[10px] font-semibold uppercase tracking-widest text-slate-400">Active Tenant</div>
+      }
+      <div class="mt-0.5 flex items-center gap-2 text-xs font-bold text-blue-600 dark:text-blue-400" [class.justify-center]="sidebarCollapsed()" [title]="auth.schoolCode() || 'public'">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+        @if (!sidebarCollapsed()) {
+          <span class="truncate">{{ auth.schoolCode() || 'public' }}</span>
+        }
+      </div>
+    </div>
+
+    <!-- Scrollable Grouped Navigation -->
+    <nav class="flex-1 p-2.5 space-y-4 overflow-y-auto">
+      @for (group of navGroups(); track group.title) {
+        <div>
+          @if (!sidebarCollapsed()) {
+            <div class="px-3 mb-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">
+              {{ group.title }}
+            </div>
+          }
+          <div class="space-y-0.5">
+            @for (item of group.items; track item.route) {
+              <a
+                [routerLink]="item.route"
+                routerLinkActive="nav-item-active"
+                (click)="mobileMenuOpen.set(false)"
+                [title]="sidebarCollapsed() ? item.label : ''"
+                class="nav-item"
+                [class.justify-center]="sidebarCollapsed()"
+              >
+                <span class="nav-icon">{{ item.icon }}</span>
+                @if (!sidebarCollapsed()) {
+                  <span class="truncate">{{ item.label }}</span>
+                }
+              </a>
+            }
+          </div>
+        </div>
+      }
+    </nav>
+
+    <div class="p-3 border-t border-slate-200/80 dark:border-slate-800/80 shrink-0">
+      <button
+        type="button"
+        (click)="auth.logout()"
+        [title]="sidebarCollapsed() ? 'Sign Out' : ''"
+        class="w-full erp-btn-danger py-2 text-xs"
+      >
+        <span>🚪</span>
+        @if (!sidebarCollapsed()) {
+          <span>Sign Out</span>
+        }
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Content Area (Dynamically adjusts padding for collapsed/expanded sidebar) -->
+  <div class="flex-1 flex flex-col min-w-0 transition-all duration-300" [class.lg:pl-64]="!sidebarCollapsed()" [class.lg:pl-20]="sidebarCollapsed()">
+    <header class="sticky top-0 z-20 h-16 glass-nav px-4 sm:px-6 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <button type="button" (click)="mobileMenuOpen.set(true)" class="lg:hidden p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">
+          ☰
+        </button>
+
+        <div class="flex items-center gap-2.5 text-sm text-slate-500 dark:text-slate-400 min-w-0">
+          <span class="hidden sm:inline">Signed in as</span>
+          <span class="font-semibold text-slate-900 dark:text-white truncate">{{ auth.session()?.email }}</span>
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 border border-blue-200/70 dark:border-blue-500/30">
+            {{ auth.role() }}
+          </span>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        (click)="themeService.toggle()"
+        title="Toggle Light / Dark Theme"
+        class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/80 hover:border-blue-400 dark:hover:border-blue-500 hover:scale-105 transition-all duration-200"
+      >
+        {{ themeService.theme() === 'dark' ? '☀️' : '🌙' }}
+      </button>
+    </header>
+
+    <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+      <router-outlet />
+    </main>
+  </div>
+</div>

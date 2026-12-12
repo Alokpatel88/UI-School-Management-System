@@ -1,0 +1,15 @@
+.toast-item {
+  @apply flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border backdrop-blur-md;
+}
+.toast-success {
+  @apply bg-emerald-50/95 dark:bg-emerald-950/95 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200;
+}
+.toast-error {
+  @apply bg-rose-50/95 dark:bg-rose-950/95 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200;
+}
+.toast-warning {
+  @apply bg-amber-50/95 dark:bg-amber-950/95 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200;
+}
+.toast-info {
+  @apply bg-indigo-50/95 dark:bg-indigo-950/95 border-indigo-200 dark:border-indigo-800 text-indigo-800 dark:text-indigo-200;
+}

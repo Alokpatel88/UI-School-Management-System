@@ -1,0 +1,176 @@
+<div class="space-y-6">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <h1 class="font-display text-2xl font-bold text-slate-900 dark:text-white">Sessions &amp; Timetable</h1>
+      <p class="text-sm text-slate-500 dark:text-slate-400">
+        Conflict-free class scheduling with automatic teacher, classroom, and class overlap checks.
+      </p>
+    </div>
+    <button type="button" (click)="openCreate()" class="erp-btn-primary self-start sm:self-auto">
+      + Schedule Session
+    </button>
+  </div>
+
+  <!-- Filters -->
+  <div class="erp-card p-4 flex flex-wrap items-center gap-3">
+    <select [(ngModel)]="classFilter" name="classFilter" (change)="loadSessions()" class="erp-input w-40">
+      <option value="">All Classes</option>
+      @for (c of classes(); track c.id) {
+        <option [value]="c.classCode">{{ c.displayName }} ({{ c.section }})</option>
+      }
+    </select>
+    <select [(ngModel)]="statusFilter" name="statusFilter" (change)="loadSessions()" class="erp-input w-40">
+      <option value="">All Status</option>
+      <option value="SCHEDULED">Scheduled</option>
+      <option value="COMPLETED">Completed</option>
+      <option value="RESCHEDULED">Rescheduled</option>
+      <option value="CANCELLED">Cancelled</option>
+    </select>
+    <input [(ngModel)]="fromDate" name="fromDate" type="date" (change)="loadSessions()" class="erp-input w-40" />
+    <button type="button" (click)="loadSessions()" class="erp-btn-secondary">Filter</button>
+  </div>
+
+  @if (loading()) {
+    <app-skeleton-loader [rows]="5" />
+  } @else {
+    <div class="erp-card overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-50 dark:bg-slate-800/60 text-xs uppercase text-slate-500 border-b border-slate-200 dark:border-slate-800">
+            <tr>
+              <th class="px-5 py-3.5">Date &amp; Time</th>
+              <th class="px-5 py-3.5">Class / Room</th>
+              <th class="px-5 py-3.5">Teacher</th>
+              <th class="px-5 py-3.5">Status</th>
+              <th class="px-5 py-3.5 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+            @for (s of sessions(); track s.id) {
+              <tr>
+                <td class="px-5 py-3.5">
+                  <div class="font-semibold">{{ s.sessionDate }}</div>
+                  <div class="text-xs font-mono text-slate-500">{{ s.startTime }} – {{ s.endTime }}</div>
+                </td>
+                <td class="px-5 py-3.5">
+                  <div class="font-semibold">Class {{ s.classCode }}{{ s.section ? '-' + s.section : '' }}</div>
+                  <div class="text-xs text-slate-500">{{ s.classroom || 'Unassigned Room' }}</div>
+                </td>
+                <td class="px-5 py-3.5 font-medium">{{ teacherName(s.teacherId) }}</td>
+                <td class="px-5 py-3.5">
+                  <app-status-badge [status]="s.status" />
+                  @if (s.rescheduledFromId) {
+                    <span class="block text-[10px] text-slate-400 mt-0.5">From #{{ s.rescheduledFromId }}</span>
+                  }
+                </td>
+                <td class="px-5 py-3.5 text-right space-x-2.5 whitespace-nowrap">
+                  @if (s.status === 'SCHEDULED') {
+                    <button type="button" (click)="openEdit(s)" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">Edit</button>
+                    <button type="button" (click)="markCompleted(s)" class="text-xs font-semibold text-emerald-600 hover:underline">Complete</button>
+                    <button type="button" (click)="openReschedule(s)" class="text-xs font-semibold text-amber-600 hover:underline">Reschedule</button>
+                    <button type="button" (click)="cancelSession(s)" class="text-xs font-semibold text-slate-500 hover:underline">Cancel</button>
+                  }
+                  <button type="button" (click)="deletingSession.set(s)" class="text-xs font-semibold text-rose-600 hover:underline">Delete</button>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="5" class="px-5 py-10 text-center text-slate-500">No sessions scheduled yet. Click "+ Schedule Session" to create one.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>
+
+<!-- Schedule / Edit Session Drawer -->
+<app-slide-drawer
+  [open]="formDrawerOpen()"
+  [title]="editingSession() ? 'Edit Class Session' : 'Schedule New Session'"
+  subtitle="Automatically checks teacher, classroom, and class schedule conflicts."
+  (closed)="formDrawerOpen.set(false)"
+>
+  <form (ngSubmit)="saveSession()" class="space-y-4">
+    <div class="grid grid-cols-2 gap-3">
+      <div>
+        <label class="erp-label">Class *</label>
+        <select [(ngModel)]="form.classCode" name="classCode" (ngModelChange)="loadSubjectsForClass($event)" required class="erp-input">
+          @for (c of classes(); track c.id) {
+            <option [value]="c.classCode">{{ c.displayName }}</option>
+          }
+        </select>
+      </div>
+      <div><label class="erp-label">Section</label><input [(ngModel)]="form.section" name="section" placeholder="A" class="erp-input" /></div>
+    </div>
+    <div>
+      <label class="erp-label">Teacher *</label>
+      <select [(ngModel)]="form.teacherId" name="teacherId" required class="erp-input">
+        @for (t of teachers(); track t.id) {
+          <option [ngValue]="t.id">{{ t.fullName }} ({{ t.designation }})</option>
+        }
+      </select>
+    </div>
+    <div class="grid grid-cols-2 gap-3">
+      <div>
+        <label class="erp-label">Subject (Optional)</label>
+        <select [(ngModel)]="form.subjectId" name="subjectId" class="erp-input">
+          <option [ngValue]="null">— General / Any —</option>
+          @for (sub of subjects(); track sub.id) {
+            <option [ngValue]="sub.id">{{ sub.name }} ({{ sub.subjectCode }})</option>
+          }
+        </select>
+      </div>
+      <div><label class="erp-label">Classroom</label><input [(ngModel)]="form.classroom" name="classroom" placeholder="Room 101" class="erp-input" /></div>
+    </div>
+    <div><label class="erp-label">Date *</label><input [(ngModel)]="form.sessionDate" name="sessionDate" type="date" required class="erp-input" /></div>
+    <div class="grid grid-cols-2 gap-3">
+      <div><label class="erp-label">Start Time *</label><input [(ngModel)]="form.startTime" name="startTime" type="time" required class="erp-input" /></div>
+      <div><label class="erp-label">End Time *</label><input [(ngModel)]="form.endTime" name="endTime" type="time" required class="erp-input" /></div>
+    </div>
+    <div><label class="erp-label">Remarks</label><input [(ngModel)]="form.remarks" name="remarks" placeholder="Chapter 4 Revision" class="erp-input" /></div>
+
+    <div class="pt-4 flex justify-end gap-2.5">
+      <button type="button" (click)="formDrawerOpen.set(false)" class="erp-btn-secondary">Cancel</button>
+      <button type="submit" [disabled]="saving()" class="erp-btn-primary">{{ saving() ? 'Checking & Saving...' : (editingSession() ? 'Save Changes' : 'Schedule Session') }}</button>
+    </div>
+  </form>
+</app-slide-drawer>
+
+<!-- Reschedule Drawer -->
+<app-slide-drawer
+  [open]="rescheduleDrawerOpen()"
+  title="Reschedule Session"
+  subtitle="Marks old session RESCHEDULED and creates a conflict-checked replacement."
+  (closed)="rescheduleDrawerOpen.set(false)"
+>
+  <form (ngSubmit)="submitReschedule()" class="space-y-4">
+    <div><label class="erp-label">New Date *</label><input [(ngModel)]="rescheduleForm.newDate" name="newDate" type="date" required class="erp-input" /></div>
+    <div class="grid grid-cols-2 gap-3">
+      <div><label class="erp-label">Start Time *</label><input [(ngModel)]="rescheduleForm.newStartTime" name="newStartTime" type="time" required class="erp-input" /></div>
+      <div><label class="erp-label">End Time *</label><input [(ngModel)]="rescheduleForm.newEndTime" name="newEndTime" type="time" required class="erp-input" /></div>
+    </div>
+    <div>
+      <label class="erp-label">Teacher</label>
+      <select [(ngModel)]="rescheduleForm.newTeacherId" name="newTeacherId" class="erp-input">
+        @for (t of teachers(); track t.id) {
+          <option [ngValue]="t.id">{{ t.fullName }}</option>
+        }
+      </select>
+    </div>
+    <div><label class="erp-label">Classroom</label><input [(ngModel)]="rescheduleForm.newClassroom" name="newClassroom" class="erp-input" /></div>
+    <div><label class="erp-label">Reason</label><input [(ngModel)]="rescheduleForm.reason" name="reason" placeholder="Teacher on leave" class="erp-input" /></div>
+    <div class="pt-3 flex justify-end gap-2">
+      <button type="button" (click)="rescheduleDrawerOpen.set(false)" class="erp-btn-secondary">Cancel</button>
+      <button type="submit" class="erp-btn-primary">Confirm Reschedule</button>
+    </div>
+  </form>
+</app-slide-drawer>
+
+<app-confirm-modal
+  [open]="!!deletingSession()"
+  title="Delete Session?"
+  message="Are you sure you want to delete this scheduled session?"
+  confirmLabel="Delete Session"
+  (confirmed)="confirmDelete()"
+  (cancelled)="deletingSession.set(null)"
+/>

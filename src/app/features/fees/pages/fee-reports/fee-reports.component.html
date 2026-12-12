@@ -1,0 +1,120 @@
+<div class="space-y-6">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <h1 class="font-display text-2xl font-bold text-slate-900 dark:text-white">Fee Analytics &amp; Auto-Reminders</h1>
+      <p class="text-sm text-slate-500 dark:text-slate-400">Collection progress, overdue defaulters, and automated parent reminder rules.</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <button type="button" (click)="activeTab.set('OVERVIEW')" class="erp-tab" [class.erp-tab-active]="activeTab() === 'OVERVIEW'">Overview</button>
+      <button type="button" (click)="activeTab.set('DEFAULTERS')" class="erp-tab" [class.erp-tab-active]="activeTab() === 'DEFAULTERS'">Defaulters ({{ defaulters().length }})</button>
+      <button type="button" (click)="activeTab.set('REMINDERS')" class="erp-tab" [class.erp-tab-active]="activeTab() === 'REMINDERS'">Reminder Rules</button>
+    </div>
+  </div>
+
+  @if (activeTab() === 'OVERVIEW') {
+    <div class="grid sm:grid-cols-3 gap-4">
+      <app-stat-card label="Total Net Billed" [value]="report().totalDue | inrCurrency" icon="🧾" tone="indigo" />
+      <app-stat-card label="Total Collected" [value]="report().totalCollected | inrCurrency" icon="💰" tone="emerald" />
+      <app-stat-card label="Total Pending" [value]="report().totalPending | inrCurrency" icon="⏳" tone="amber" />
+    </div>
+
+    <div class="erp-card p-6">
+      <div class="flex items-center justify-between mb-2 text-sm">
+        <span class="font-semibold">Collection Progress</span>
+        <span class="font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">{{ collectionPercent() }}%</span>
+      </div>
+      <div class="w-full h-3 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+        <div class="h-full bg-gradient-to-r from-indigo-600 to-violet-500 transition-all duration-500" [style.width.%]="collectionPercent()"></div>
+      </div>
+    </div>
+
+    @if (monthly(); as m) {
+      <div class="erp-card p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="font-display font-bold text-base">Monthly Collection ({{ m.year }})</h2>
+          <span class="text-sm font-bold text-emerald-600 tabular-nums">{{ m.yearlyTotalCollected | inrCurrency }}</span>
+        </div>
+        <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
+          @for (pt of m.months; track pt.month) {
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 text-center">
+              <div class="text-[11px] font-mono text-slate-500">M{{ pt.month }}</div>
+              <div class="mt-1 text-xs font-bold tabular-nums">{{ pt.collectedAmount | inrCurrency }}</div>
+              <div class="text-[10px] text-slate-400">{{ pt.transactionCount }} tx</div>
+            </div>
+          }
+        </div>
+      </div>
+    }
+  }
+
+  @if (activeTab() === 'DEFAULTERS') {
+    <div class="erp-card overflow-hidden">
+      <table class="w-full text-sm text-left">
+        <thead class="bg-slate-50 dark:bg-slate-800/60 text-xs uppercase text-slate-500 border-b border-slate-200 dark:border-slate-800">
+          <tr>
+            <th class="px-5 py-3.5">Student</th>
+            <th class="px-5 py-3.5">Class</th>
+            <th class="px-5 py-3.5">Due Date</th>
+            <th class="px-5 py-3.5 text-right">Remaining</th>
+            <th class="px-5 py-3.5">Status</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+          @for (d of defaulters(); track d.ledgerId) {
+            <tr>
+              <td class="px-5 py-3.5 font-semibold">{{ d.studentName }} <span class="text-xs text-slate-400">({{ d.admissionNo }})</span></td>
+              <td class="px-5 py-3.5">Class {{ d.classCode }}</td>
+              <td class="px-5 py-3.5 font-mono text-xs">{{ d.dueDate }}</td>
+              <td class="px-5 py-3.5 text-right tabular-nums font-bold text-rose-600">{{ d.remainingAmount | inrCurrency }}</td>
+              <td class="px-5 py-3.5"><app-status-badge [status]="d.status" /></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5" class="px-5 py-8 text-center text-emerald-600 font-medium">No overdue fee defaulters!</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  @if (activeTab() === 'REMINDERS') {
+    <div class="erp-card p-6 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="font-display font-bold text-base">Automated Reminder Schedule</h2>
+          <p class="text-xs text-slate-500">Runs daily at 08:30 AM. Negative offset = before due date, positive = overdue.</p>
+        </div>
+        <button type="button" (click)="runRemindersNow()" class="erp-btn-primary text-xs">⚡ Run Reminders Now</button>
+      </div>
+
+      <form (ngSubmit)="createRule()" class="grid sm:grid-cols-4 gap-3 items-end">
+        <div><label class="erp-label">Rule Code</label><input [(ngModel)]="ruleForm.ruleCode" name="ruleCode" required placeholder="OVERDUE_14D" class="erp-input" /></div>
+        <div><label class="erp-label">Offset Days</label><input [(ngModel)]="ruleForm.offsetDays" name="offsetDays" type="number" required class="erp-input" /></div>
+        <div>
+          <label class="erp-label">Channel</label>
+          <select [(ngModel)]="ruleForm.channel" name="channel" class="erp-input">
+            <option value="WHATSAPP">WHATSAPP</option>
+            <option value="SMS">SMS</option>
+            <option value="EMAIL">EMAIL</option>
+            <option value="IN_APP">IN_APP</option>
+          </select>
+        </div>
+        <button type="submit" class="erp-btn-secondary h-[42px]">+ Add Rule</button>
+      </form>
+
+      <div class="space-y-2">
+        @for (r of rules(); track r.id) {
+          <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 text-sm">
+            <div>
+              <span class="font-mono font-bold text-indigo-600 dark:text-indigo-400">{{ r.ruleCode }}</span>
+              <span class="ml-3 text-xs text-slate-500">Offset: {{ r.offsetDays }} day(s) &bull; {{ r.channel }}</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <app-status-badge [status]="r.active ? 'ACTIVE' : 'INACTIVE'" />
+              <button type="button" (click)="deleteRule(r.id)" class="text-xs font-semibold text-rose-600 hover:underline">Delete</button>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>

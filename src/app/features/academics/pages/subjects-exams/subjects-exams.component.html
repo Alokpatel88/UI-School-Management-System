@@ -1,0 +1,128 @@
+<div class="space-y-6">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <h1 class="font-display text-2xl font-bold text-slate-900 dark:text-white">Subjects &amp; Exams Setup</h1>
+      <p class="text-sm text-slate-500 dark:text-slate-400">Manage curriculum subjects and schedule exams for each class.</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <select [(ngModel)]="classCode" name="classCode" (change)="loadAll()" class="erp-input w-40">
+        @for (c of classes(); track c.id) {
+          <option [value]="c.classCode">{{ c.displayName }} ({{ c.section }})</option>
+        }
+      </select>
+      <button type="button" (click)="seedDefaultSubjects()" class="erp-btn-secondary">⚡ Seed Default Subjects</button>
+    </div>
+  </div>
+
+  <div class="grid lg:grid-cols-2 gap-6">
+    <!-- Subjects Card -->
+    <div class="erp-card p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="font-display font-bold text-lg">Class {{ classCode }} Subjects</h2>
+        <button type="button" (click)="openCreateSubject()" class="erp-btn-primary py-1.5 px-3 text-xs">+ Add Subject</button>
+      </div>
+      <div class="space-y-2.5">
+        @for (s of subjects(); track s.id) {
+          <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 text-sm">
+            <div>
+              <span class="font-semibold">{{ s.name }}</span>
+              <span class="ml-2 font-mono text-xs text-slate-400">{{ s.subjectCode }}</span>
+              <div class="text-xs text-slate-500 mt-0.5">Max {{ s.maxMarks }} / Pass {{ s.passingMarks }} · {{ s.subjectType }}</div>
+            </div>
+            <div class="flex items-center gap-3 text-xs">
+              <button type="button" (click)="openEditSubject(s)" class="font-semibold text-blue-600 dark:text-blue-400 hover:underline">Edit</button>
+              <button type="button" (click)="deletingSubject.set(s)" class="font-semibold text-rose-600 dark:text-rose-400 hover:underline">Delete</button>
+            </div>
+          </div>
+        } @empty {
+          <p class="text-sm text-slate-500 text-center py-8">No subjects yet. Click "⚡ Seed Default Subjects" or "+ Add Subject".</p>
+        }
+      </div>
+    </div>
+
+    <!-- Exams Card -->
+    <div class="erp-card p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="font-display font-bold text-lg">Class {{ classCode }} Exams</h2>
+        <button type="button" (click)="openCreateExam()" class="erp-btn-primary py-1.5 px-3 text-xs">+ Create Exam</button>
+      </div>
+      <div class="space-y-2.5">
+        @for (e of exams(); track e.id) {
+          <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 text-sm">
+            <div>
+              <div class="font-semibold">{{ e.name }}</div>
+              <div class="text-xs text-slate-500">{{ e.examType }} {{ e.startDate ? '· ' + e.startDate : '' }}</div>
+            </div>
+            <div class="flex items-center gap-2.5 text-xs">
+              <app-status-badge [status]="e.status" />
+              @if (e.status !== 'PUBLISHED') {
+                <button type="button" (click)="publishExam(e)" class="font-semibold text-emerald-600 hover:underline">Publish</button>
+              }
+              <button type="button" (click)="openEditExam(e)" class="font-semibold text-blue-600 dark:text-blue-400 hover:underline">Edit</button>
+              <button type="button" (click)="deletingExam.set(e)" class="font-semibold text-rose-600 hover:underline">Delete</button>
+            </div>
+          </div>
+        } @empty {
+          <p class="text-sm text-slate-500 text-center py-8">No exams created for Class {{ classCode }}.</p>
+        }
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Subject Drawer -->
+<app-slide-drawer [open]="subjectDrawerOpen()" [title]="editingSubject() ? 'Edit Subject' : 'Add Subject'" (closed)="subjectDrawerOpen.set(false)">
+  <form (ngSubmit)="saveSubject()" class="space-y-4">
+    <div class="grid grid-cols-2 gap-3">
+      <div><label class="erp-label">Subject Code *</label><input [(ngModel)]="subjectForm.subjectCode" name="subjectCode" required placeholder="MATH" class="erp-input" /></div>
+      <div>
+        <label class="erp-label">Type</label>
+        <select [(ngModel)]="subjectForm.subjectType" name="subjectType" class="erp-input">
+          <option value="THEORY">THEORY</option>
+          <option value="PRACTICAL">PRACTICAL</option>
+          <option value="ELECTIVE">ELECTIVE</option>
+        </select>
+      </div>
+    </div>
+    <div><label class="erp-label">Subject Name *</label><input [(ngModel)]="subjectForm.name" name="subName" required placeholder="Mathematics" class="erp-input" /></div>
+    <div class="grid grid-cols-2 gap-3">
+      <div><label class="erp-label">Max Marks</label><input [(ngModel)]="subjectForm.maxMarks" name="maxMarks" type="number" required class="erp-input" /></div>
+      <div><label class="erp-label">Passing Marks</label><input [(ngModel)]="subjectForm.passingMarks" name="passingMarks" type="number" required class="erp-input" /></div>
+    </div>
+    <div class="pt-4 flex justify-end gap-2"><button type="button" (click)="subjectDrawerOpen.set(false)" class="erp-btn-secondary">Cancel</button><button type="submit" class="erp-btn-primary">Save Subject</button></div>
+  </form>
+</app-slide-drawer>
+
+<!-- Exam Drawer -->
+<app-slide-drawer [open]="examDrawerOpen()" [title]="editingExam() ? 'Edit Exam' : 'Create Exam'" (closed)="examDrawerOpen.set(false)">
+  <form (ngSubmit)="saveExam()" class="space-y-4">
+    <div>
+      <label class="erp-label">Academic Year *</label>
+      <select [(ngModel)]="examForm.academicYearId" name="examAy" required class="erp-input">
+        @for (y of academicYears(); track y.id) {
+          <option [ngValue]="y.id">{{ y.name }}</option>
+        }
+      </select>
+    </div>
+    <div><label class="erp-label">Exam Name *</label><input [(ngModel)]="examForm.name" name="examName" required placeholder="Term 1 Examination" class="erp-input" /></div>
+    <div>
+      <label class="erp-label">Exam Type *</label>
+      <select [(ngModel)]="examForm.examType" name="examType" class="erp-input">
+        <option value="CLASS_TEST">CLASS_TEST</option>
+        <option value="UNIT_TEST">UNIT_TEST</option>
+        <option value="QUARTERLY">QUARTERLY</option>
+        <option value="HALF_YEARLY">HALF_YEARLY</option>
+        <option value="PRE_BOARD">PRE_BOARD</option>
+        <option value="YEARLY">YEARLY</option>
+      </select>
+    </div>
+    <div class="grid grid-cols-2 gap-3">
+      <div><label class="erp-label">Start Date</label><input [(ngModel)]="examForm.startDate" name="startDate" type="date" class="erp-input" /></div>
+      <div><label class="erp-label">End Date</label><input [(ngModel)]="examForm.endDate" name="endDate" type="date" class="erp-input" /></div>
+    </div>
+    <div class="pt-4 flex justify-end gap-2"><button type="button" (click)="examDrawerOpen.set(false)" class="erp-btn-secondary">Cancel</button><button type="submit" class="erp-btn-primary">Save Exam</button></div>
+  </form>
+</app-slide-drawer>
+
+<app-confirm-modal [open]="!!deletingSubject()" title="Delete Subject?" [message]="'Delete ' + deletingSubject()?.name + '?'" (confirmed)="confirmDeleteSubject()" (cancelled)="deletingSubject.set(null)" />
+<app-confirm-modal [open]="!!deletingExam()" title="Delete Exam?" [message]="'Delete ' + deletingExam()?.name + '?'" (confirmed)="confirmDeleteExam()" (cancelled)="deletingExam.set(null)" />

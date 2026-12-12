@@ -1,0 +1,156 @@
+<div class="space-y-6">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <h1 class="font-display text-2xl font-bold text-slate-900 dark:text-white">Smart Attendance</h1>
+      <p class="text-sm text-slate-500 dark:text-slate-400">
+        Daily &amp; session-wise register, automatic parent absence alerts, monthly reports, and low-attendance watchlist.
+      </p>
+    </div>
+    <div class="flex items-center gap-2">
+      <button type="button" (click)="switchTab('REGISTER')" class="erp-tab" [class.erp-tab-active]="activeTab() === 'REGISTER'">Mark Register</button>
+      <button type="button" (click)="switchTab('MONTHLY')" class="erp-tab" [class.erp-tab-active]="activeTab() === 'MONTHLY'">Monthly Report</button>
+      <button type="button" (click)="switchTab('ALERTS')" class="erp-tab" [class.erp-tab-active]="activeTab() === 'ALERTS'">Low-Attendance Alerts</button>
+    </div>
+  </div>
+
+  <!-- TAB 1: DAILY / SESSION REGISTER -->
+  @if (activeTab() === 'REGISTER') {
+    <div class="erp-card p-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <select [(ngModel)]="selectedClassCode" name="selectedClassCode" (change)="loadRegister()" class="erp-input w-40">
+          @for (c of classes(); track c.id) {
+            <option [value]="c.classCode">{{ c.displayName }} ({{ c.section }})</option>
+          }
+        </select>
+        <input [(ngModel)]="attendanceDate" name="attendanceDate" type="date" (change)="loadRegister()" class="erp-input w-40" />
+        <input [(ngModel)]="sessionId" name="sessionId" type="number" placeholder="Session ID (opt)" class="erp-input w-36" />
+      </div>
+      <button type="button" (click)="saveAttendance()" [disabled]="saving()" class="erp-btn-primary">
+        {{ saving() ? 'Saving...' : 'Save Attendance' }}
+      </button>
+    </div>
+
+    <div class="erp-card overflow-hidden">
+      <table class="w-full text-sm text-left">
+        <thead class="bg-slate-50 dark:bg-slate-800/60 text-xs uppercase text-slate-500 border-b border-slate-200 dark:border-slate-800">
+          <tr>
+            <th class="px-5 py-3.5">Admission No</th>
+            <th class="px-5 py-3.5">Student Name</th>
+            <th class="px-5 py-3.5 text-right">Status</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+          @for (s of students(); track s.id) {
+            <tr>
+              <td class="px-5 py-3.5 font-mono text-xs">{{ s.admissionNo }}</td>
+              <td class="px-5 py-3.5 font-semibold">{{ s.firstName }} {{ s.lastName || '' }}</td>
+              <td class="px-5 py-3.5 text-right space-x-1.5">
+                @for (st of ['PRESENT', 'ABSENT', 'LATE', 'LEAVE']; track st) {
+                  <button
+                    type="button"
+                    (click)="setStatus(s.id, st)"
+                    class="px-2.5 py-1 rounded-lg text-xs font-semibold transition-all"
+                    [class]="
+                      statusMap()[s.id] === st
+                        ? (st === 'ABSENT' ? 'bg-rose-600 text-white' : 'bg-indigo-600 text-white')
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                    "
+                  >
+                    {{ st }}
+                  </button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="3" class="px-5 py-8 text-center text-slate-500">No active students in Class {{ selectedClassCode }}.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <!-- TAB 2: MONTHLY CLASS REPORT -->
+  @if (activeTab() === 'MONTHLY') {
+    <div class="erp-card p-4 flex flex-wrap items-center gap-2">
+      <select [(ngModel)]="selectedClassCode" name="repClass" class="erp-input w-40">
+        @for (c of classes(); track c.id) {
+          <option [value]="c.classCode">{{ c.displayName }} ({{ c.section }})</option>
+        }
+      </select>
+      <input [(ngModel)]="reportMonth" name="repMonth" type="number" min="1" max="12" class="erp-input w-20" />
+      <input [(ngModel)]="reportYear" name="repYear" type="number" min="2024" max="2035" class="erp-input w-24" />
+      <input [(ngModel)]="threshold" name="repThreshold" type="number" min="1" max="100" class="erp-input w-24" />
+      <button type="button" (click)="loadMonthlyReport()" class="erp-btn-primary">Load Report</button>
+    </div>
+
+    @if (monthlyReport(); as rep) {
+      <div class="erp-card overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span class="font-display font-bold text-base">Class {{ rep.classCode }} — {{ rep.month }}/{{ rep.year }}</span>
+          <div class="space-x-4">
+            <span>Class Average: <b class="text-indigo-600 dark:text-indigo-400">{{ rep.classAveragePercentage }}%</b></span>
+            <span>Below {{ rep.thresholdPercentage }}%: <b class="text-rose-600">{{ rep.lowAttendanceCount }}</b></span>
+          </div>
+        </div>
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-50 dark:bg-slate-800/60 text-xs uppercase text-slate-500 border-b border-slate-200 dark:border-slate-800">
+            <tr>
+              <th class="px-5 py-3">Student</th>
+              <th class="px-5 py-3 text-right">Present / Total</th>
+              <th class="px-5 py-3 text-right">Absent</th>
+              <th class="px-5 py-3 text-right">%</th>
+              <th class="px-5 py-3">Flag</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+            @for (r of rep.students; track r.studentId) {
+              <tr>
+                <td class="px-5 py-3 font-semibold">{{ r.studentName }} <span class="text-xs text-slate-400">({{ r.admissionNo }})</span></td>
+                <td class="px-5 py-3 text-right tabular-nums">{{ r.presentDays }} / {{ r.totalDays }}</td>
+                <td class="px-5 py-3 text-right tabular-nums text-rose-500">{{ r.absentDays }}</td>
+                <td class="px-5 py-3 text-right tabular-nums font-bold">{{ r.attendancePercentage }}%</td>
+                <td class="px-5 py-3"><app-status-badge [status]="r.lowAttendanceAlert ? 'OVERDUE' : 'ACTIVE'" /></td>
+              </tr>
+            } @empty {
+              <tr><td colspan="5" class="px-5 py-8 text-center text-slate-500">No attendance records for this month.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+
+  <!-- TAB 3: LOW-ATTENDANCE ALERTS -->
+  @if (activeTab() === 'ALERTS') {
+    <div class="erp-card p-4 flex items-center gap-3">
+      <label class="text-xs font-semibold uppercase text-slate-500">Alert Threshold (%)</label>
+      <input [(ngModel)]="threshold" name="alertThreshold" type="number" min="1" max="100" class="erp-input w-24" />
+      <button type="button" (click)="loadLowAlerts()" class="erp-btn-primary">Refresh Alerts</button>
+    </div>
+
+    <div class="erp-card overflow-hidden">
+      <table class="w-full text-sm text-left">
+        <thead class="bg-slate-50 dark:bg-slate-800/60 text-xs uppercase text-slate-500 border-b border-slate-200 dark:border-slate-800">
+          <tr>
+            <th class="px-5 py-3.5">Student</th>
+            <th class="px-5 py-3.5">Class</th>
+            <th class="px-5 py-3.5 text-right">Present / Total</th>
+            <th class="px-5 py-3.5 text-right">Attendance %</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+          @for (a of lowAlerts(); track a.studentId) {
+            <tr>
+              <td class="px-5 py-3.5 font-semibold">{{ a.studentName }} <span class="text-xs text-slate-400">({{ a.admissionNo }})</span></td>
+              <td class="px-5 py-3.5">Class {{ a.classCode }}{{ a.section ? '-' + a.section : '' }}</td>
+              <td class="px-5 py-3.5 text-right tabular-nums">{{ a.presentDays }} / {{ a.totalDays }}</td>
+              <td class="px-5 py-3.5 text-right tabular-nums font-bold text-rose-600 dark:text-rose-400">{{ a.attendancePercentage }}%</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="4" class="px-5 py-8 text-center text-emerald-600 font-medium">All active students are above {{ threshold }}% attendance!</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>

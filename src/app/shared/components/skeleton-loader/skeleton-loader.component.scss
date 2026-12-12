@@ -1,0 +1,8 @@
+.skeleton-bar {
+  @apply relative overflow-hidden h-12 rounded-xl bg-slate-200/70 dark:bg-slate-800/80;
+
+  &::after {
+    content: '';
+    @apply absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/40 dark:via-white/10 to-transparent animate-shimmer;
+  }
+}

@@ -1,0 +1,16 @@
+.tone-indigo {
+  @apply bg-gradient-to-br from-indigo-50 to-violet-100/80 dark:from-indigo-500/20 dark:to-violet-500/20
+    text-indigo-600 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-500/30;
+}
+.tone-emerald {
+  @apply bg-gradient-to-br from-emerald-50 to-teal-100/80 dark:from-emerald-500/20 dark:to-teal-500/20
+    text-emerald-600 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-500/30;
+}
+.tone-amber {
+  @apply bg-gradient-to-br from-amber-50 to-orange-100/80 dark:from-amber-500/20 dark:to-orange-500/20
+    text-amber-600 dark:text-amber-300 border border-amber-200/60 dark:border-amber-500/30;
+}
+.tone-rose {
+  @apply bg-gradient-to-br from-rose-50 to-pink-100/80 dark:from-rose-500/20 dark:to-pink-500/20
+    text-rose-600 dark:text-rose-300 border border-rose-200/60 dark:border-rose-500/30;
+}

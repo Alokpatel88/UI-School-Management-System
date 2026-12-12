@@ -1,0 +1,54 @@
+<app-slide-drawer
+  [open]="open()"
+  title="Onboard New School"
+  subtitle="Automatically creates PostgreSQL schema, runs Flyway, and provisions School Admin."
+  (closed)="closed.emit()"
+>
+  <form (ngSubmit)="submit()" class="space-y-4">
+    <div>
+      <label class="erp-label">School Code (lowercase, e.g. dps_noida)</label>
+      <input [(ngModel)]="form.schoolCode" name="schoolCode" required pattern="^[a-z0-9_]{2,33}$" placeholder="dps_noida" class="erp-input" />
+    </div>
+    <div>
+      <label class="erp-label">School Name</label>
+      <input [(ngModel)]="form.name" name="name" required placeholder="Delhi Public School, Noida" class="erp-input" />
+    </div>
+    <div class="grid grid-cols-2 gap-3">
+      <div>
+        <label class="erp-label">School Email</label>
+        <input [(ngModel)]="form.email" name="email" type="email" placeholder="info@dpsnoida.com" class="erp-input" />
+      </div>
+      <div>
+        <label class="erp-label">Phone</label>
+        <input [(ngModel)]="form.phone" name="phone" placeholder="9876543210" class="erp-input" />
+      </div>
+    </div>
+    <div>
+      <label class="erp-label">Address</label>
+      <input [(ngModel)]="form.address" name="address" placeholder="Sector 30, Noida" class="erp-input" />
+    </div>
+
+    <hr class="border-slate-200 dark:border-slate-800 my-4" />
+    <p class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Initial School Admin</p>
+
+    <div>
+      <label class="erp-label">Admin Full Name</label>
+      <input [(ngModel)]="form.adminUsername" name="adminUsername" required placeholder="Principal Admin" class="erp-input" />
+    </div>
+    <div>
+      <label class="erp-label">Admin Email</label>
+      <input [(ngModel)]="form.adminEmail" name="adminEmail" type="email" required placeholder="admin@dpsnoida.com" class="erp-input" />
+    </div>
+    <div>
+      <label class="erp-label">Admin Password (8+ chars, strong)</label>
+      <input [(ngModel)]="form.adminPassword" name="adminPassword" type="password" required placeholder="Admin@123" class="erp-input" />
+    </div>
+
+    <div class="pt-4 flex justify-end gap-3">
+      <button type="button" (click)="closed.emit()" class="erp-btn-secondary">Cancel</button>
+      <button type="submit" [disabled]="submitting()" class="erp-btn-primary">
+        {{ submitting() ? 'Provisioning Schema...' : 'Onboard School' }}
+      </button>
+    </div>
+  </form>
+</app-slide-drawer>

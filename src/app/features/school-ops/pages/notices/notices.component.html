@@ -1,0 +1,48 @@
+<div class="space-y-6">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <h1 class="font-display text-2xl font-bold text-slate-900 dark:text-white">Notice Board</h1>
+      <p class="text-sm text-slate-500 dark:text-slate-400">Publish and manage school-wide or audience-specific announcements.</p>
+    </div>
+    <button type="button" (click)="openCreate()" class="erp-btn-primary self-start sm:self-auto">+ Publish Notice</button>
+  </div>
+
+  <div class="space-y-3">
+    @for (n of notices(); track n.id) {
+      <div class="erp-card p-5 space-y-2">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h3 class="font-display font-bold text-base">{{ n.title }}</h3>
+            <div class="text-xs text-slate-500 mt-0.5">Audience: <b>{{ n.targetAudience }}</b> &bull; {{ n.publishedAt | date: 'medium' }}</div>
+          </div>
+          <div class="flex items-center gap-3 text-xs shrink-0">
+            <button type="button" (click)="openEdit(n)" class="font-semibold text-blue-600 dark:text-blue-400 hover:underline">Edit</button>
+            <button type="button" (click)="deleting.set(n)" class="font-semibold text-rose-600 hover:underline">Delete</button>
+          </div>
+        </div>
+        <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{{ n.content }}</p>
+      </div>
+    } @empty {
+      <p class="text-sm text-slate-500 text-center py-10">No notices published yet.</p>
+    }
+  </div>
+</div>
+
+<app-slide-drawer [open]="drawerOpen()" [title]="editing() ? 'Edit Notice' : 'Publish Notice'" (closed)="drawerOpen.set(false)">
+  <form (ngSubmit)="save()" class="space-y-4">
+    <div><label class="erp-label">Notice Title *</label><input [(ngModel)]="form.title" name="title" required placeholder="PTM Scheduled for Saturday" class="erp-input" /></div>
+    <div>
+      <label class="erp-label">Target Audience</label>
+      <select [(ngModel)]="form.targetAudience" name="targetAudience" class="erp-input">
+        <option value="ALL">All</option>
+        <option value="PARENTS">Parents</option>
+        <option value="TEACHERS">Teachers</option>
+        <option value="STUDENTS">Students</option>
+      </select>
+    </div>
+    <div><label class="erp-label">Announcement Content *</label><textarea [(ngModel)]="form.content" name="content" rows="5" required placeholder="Write announcement..." class="erp-input"></textarea></div>
+    <div class="pt-4 flex justify-end gap-2"><button type="button" (click)="drawerOpen.set(false)" class="erp-btn-secondary">Cancel</button><button type="submit" class="erp-btn-primary">Save Notice</button></div>
+  </form>
+</app-slide-drawer>
+
+<app-confirm-modal [open]="!!deleting()" title="Delete Notice?" [message]="'Delete notice: ' + deleting()?.title + '?'" (confirmed)="confirmDelete()" (cancelled)="deleting.set(null)" />

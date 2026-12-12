@@ -1,0 +1,42 @@
+<app-slide-drawer
+  [open]="!!ledger()"
+  title="Record Fee Payment"
+  subtitle="Protected with Idempotency-Key & @Version optimistic locking."
+  (closed)="closed.emit()"
+>
+  @if (ledger(); as l) {
+    <div class="mb-5 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-sm space-y-1">
+      <div class="flex justify-between"><span class="text-slate-500">Ledger ID</span><span class="font-semibold">#{{ l.id }}</span></div>
+      <div class="flex justify-between"><span class="text-slate-500">Student ID</span><span class="font-semibold">#{{ l.studentId }}</span></div>
+      <div class="flex justify-between"><span class="text-slate-500">Remaining Due</span><span class="font-bold text-amber-600 dark:text-amber-400 tabular-nums">{{ l.remainingAmount | inrCurrency }}</span></div>
+      <div class="pt-2 text-[11px] font-mono text-slate-400 truncate">Key: {{ idempotencyKey() }}</div>
+    </div>
+
+    <form (ngSubmit)="submit()" class="space-y-4">
+      <div>
+        <label class="erp-label">Payment Amount (₹)</label>
+        <input [(ngModel)]="amount" name="amount" type="number" step="0.01" [max]="l.remainingAmount" min="0.01" required class="erp-input tabular-nums" />
+      </div>
+      <div>
+        <label class="erp-label">Payment Mode</label>
+        <select [(ngModel)]="paymentMode" name="paymentMode" class="erp-input">
+          <option value="UPI">UPI</option>
+          <option value="CASH">Cash</option>
+          <option value="CARD">Card</option>
+          <option value="BANK_TRANSFER">Bank Transfer</option>
+        </select>
+      </div>
+      <div>
+        <label class="erp-label">Transaction Reference (Optional)</label>
+        <input [(ngModel)]="transactionRef" name="transactionRef" placeholder="UPI-99887766" class="erp-input" />
+      </div>
+
+      <div class="pt-4 flex justify-end gap-3">
+        <button type="button" (click)="closed.emit()" class="erp-btn-secondary">Cancel</button>
+        <button type="submit" [disabled]="submitting()" class="erp-btn-primary">
+          {{ submitting() ? 'Recording...' : 'Confirm Payment' }}
+        </button>
+      </div>
+    </form>
+  }
+</app-slide-drawer>

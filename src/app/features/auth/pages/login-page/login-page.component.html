@@ -1,0 +1,71 @@
+<div class="min-h-screen grid lg:grid-cols-2">
+  <div class="brand-panel">
+    <a routerLink="/" class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center font-display font-bold">S</div>
+      <span class="font-display font-bold text-lg">SMSEnterprise</span>
+    </a>
+
+    <div>
+      <h2 class="font-display text-4xl font-bold leading-tight">
+        Secure, Multi-Tenant School Operations.
+      </h2>
+      <p class="mt-4 text-slate-300 max-w-md">
+        Your school tenant is resolved automatically from your verified credentials — fast, isolated, and audit-ready.
+      </p>
+    </div>
+
+    <div class="text-xs text-slate-400">
+      Protected by JWT Rotation &amp; Bucket4j Rate Limiting
+    </div>
+  </div>
+
+  <div class="form-panel">
+    <div class="w-full max-w-md mx-auto">
+      <div class="flex items-center justify-between mb-8">
+        <a routerLink="/" class="text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:underline">
+          &larr; Back to Home
+        </a>
+        <button type="button" (click)="themeService.toggle()" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm">
+          {{ themeService.theme() === 'dark' ? '☀️' : '🌙' }}
+        </button>
+      </div>
+
+      <h1 class="font-display text-3xl font-bold text-slate-900 dark:text-white">Welcome back</h1>
+      <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">Sign in to access your school ERP dashboard.</p>
+
+      @if (errorMessage()) {
+        <div class="mt-5 p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-sm">
+          {{ errorMessage() }}
+        </div>
+      }
+
+      <form (ngSubmit)="onSubmit()" class="mt-6 space-y-4">
+        <div>
+          <label class="erp-label">Email</label>
+          <input [(ngModel)]="email" name="email" type="email" required placeholder="admin@dpsnoida.com" class="erp-input" />
+        </div>
+
+        <div>
+          <label class="erp-label">Password</label>
+          <div class="relative">
+            <input
+              [(ngModel)]="password"
+              name="password"
+              [type]="showPassword() ? 'text' : 'password'"
+              required
+              placeholder="••••••••"
+              class="erp-input pr-14"
+            />
+            <button type="button" (click)="showPassword.set(!showPassword())" class="password-toggle">
+              {{ showPassword() ? 'Hide' : 'Show' }}
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" [disabled]="loading()" class="w-full erp-btn-primary py-3.5">
+          {{ loading() ? 'Signing in...' : 'Sign In' }}
+        </button>
+      </form>
+    </div>
+  </div>
+</div>

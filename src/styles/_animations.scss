@@ -1,0 +1,91 @@
+/* Premium Motion, Floating Academic Micro-Interactions & Glassmorphism */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes floatDelayed {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes dashFlow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+@keyframes pulseSoft {
+  0%, 100% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+.animate-float {
+  animation: floatSlow 5.5s ease-in-out infinite;
+}
+
+.animate-float-delayed {
+  animation: floatDelayed 6.5s ease-in-out 1.2s infinite;
+}
+
+.animate-dash {
+  stroke-dasharray: 6 6;
+  animation: dashFlow 1.6s linear infinite;
+}
+
+.glass-nav {
+  background-color: rgba(255, 255, 255, 0.80);
+  border-bottom: 1px solid var(--border-subtle);
+  @apply backdrop-blur-xl;
+}
+
+html.dark .glass-nav {
+  background-color: rgba(8, 13, 24, 0.80);
+}
+
+.erp-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+  @apply rounded-2xl transition-all duration-300 ease-out;
+}
+
+.erp-card-hover {
+  @apply erp-card relative overflow-hidden hover:-translate-y-1;
+
+  &:hover {
+    border-color: var(--border-hover);
+    box-shadow: var(--shadow-hover);
+  }
+}
+
+.erp-canvas-bg {
+  background-color: var(--bg-canvas);
+  background-image: var(--canvas-gradient);
+  background-attachment: fixed;
+}

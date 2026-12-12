@@ -1,0 +1,129 @@
+<div class="space-y-6">
+  <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+    <div>
+      <h1 class="font-display text-2xl font-bold text-slate-900 dark:text-white">Student Directory</h1>
+      <p class="text-sm text-slate-500 dark:text-slate-400">
+        Search by name, admission no, or phone; manage profiles, photos, documents, and status.
+      </p>
+    </div>
+    <button type="button" (click)="openEnroll()" class="erp-btn-primary whitespace-nowrap self-start lg:self-auto">
+      + Enroll Student
+    </button>
+  </div>
+
+  <!-- Multi-Criteria Search & Filter Bar -->
+  <div class="erp-card p-4 grid sm:grid-cols-2 lg:grid-cols-5 gap-3">
+    <input
+      [(ngModel)]="searchQuery"
+      name="searchQuery"
+      (keyup.enter)="loadStudents()"
+      placeholder="Search name, Adm No, phone..."
+      class="erp-input lg:col-span-2"
+    />
+    <select [(ngModel)]="classFilter" name="classFilter" (change)="loadStudents()" class="erp-input">
+      <option value="">All Classes</option>
+      @for (c of classes(); track c.id) {
+        <option [value]="c.classCode">{{ c.displayName }} ({{ c.section }})</option>
+      }
+    </select>
+    <input
+      [(ngModel)]="batchFilter"
+      name="batchFilter"
+      (keyup.enter)="loadStudents()"
+      placeholder="Batch (e.g. Morning)"
+      class="erp-input"
+    />
+    <div class="flex items-center gap-2">
+      <select [(ngModel)]="statusFilter" name="statusFilter" (change)="loadStudents()" class="erp-input">
+        <option value="ACTIVE">Active</option>
+        <option value="LEFT">Left / TC</option>
+        <option value="ALL">All Status</option>
+      </select>
+      <button type="button" (click)="loadStudents()" class="erp-btn-secondary px-3">Go</button>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <app-skeleton-loader [rows]="5" />
+  } @else {
+    <div class="erp-card overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-50 dark:bg-slate-800/60 text-xs uppercase text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+            <tr>
+              <th class="px-5 py-3.5">Admission No</th>
+              <th class="px-5 py-3.5">Student Name</th>
+              <th class="px-5 py-3.5">Class / Batch</th>
+              <th class="px-5 py-3.5">Pending Due</th>
+              <th class="px-5 py-3.5">Status</th>
+              <th class="px-5 py-3.5 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+            @for (s of students(); track s.id) {
+              <tr>
+                <td class="px-5 py-4 font-mono text-xs text-slate-600 dark:text-slate-300">{{ s.admissionNo }}</td>
+                <td class="px-5 py-4 font-semibold text-slate-900 dark:text-white">
+                  {{ s.firstName }} {{ s.lastName || '' }}
+                  @if (s.parentPhone) {
+                    <span class="block text-xs font-normal text-slate-500">{{ s.parentPhone }}</span>
+                  }
+                </td>
+                <td class="px-5 py-4">
+                  Class {{ s.classId }}{{ s.section ? '-' + s.section : '' }}
+                  @if (s.batchName) {
+                    <span class="ml-1.5 text-xs px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300">{{ s.batchName }}</span>
+                  }
+                </td>
+                <td class="px-5 py-4 font-semibold tabular-nums" [class]="s.totalFeeDue > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'">
+                  {{ s.totalFeeDue | inrCurrency }}
+                </td>
+                <td class="px-5 py-4"><app-status-badge [status]="s.status" /></td>
+                <td class="px-5 py-4 text-right space-x-2.5 whitespace-nowrap">
+                  <a [routerLink]="['/app/students', s.id, 'overview']" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">
+                    360° Vault
+                  </a>
+                  <button type="button" (click)="openEdit(s)" class="text-xs font-semibold text-slate-600 dark:text-slate-300 hover:underline">
+                    Edit
+                  </button>
+                  @if (s.status === 'ACTIVE') {
+                    <button type="button" (click)="deactivateStudent(s)" class="text-xs font-semibold text-amber-600 dark:text-amber-400 hover:underline">
+                      Leave
+                    </button>
+                  } @else {
+                    <button type="button" (click)="reactivateStudent(s)" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline">
+                      Reactivate
+                    </button>
+                  }
+                  <button type="button" (click)="deletingStudent.set(s)" class="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline">
+                    Delete
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="px-5 py-10 text-center text-slate-500">No students match the selected filters.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>
+
+<app-student-form-drawer
+  [open]="drawerOpen()"
+  [student]="editingStudent()"
+  (closed)="drawerOpen.set(false)"
+  (saved)="loadStudents()"
+/>
+
+<app-confirm-modal
+  [open]="!!deletingStudent()"
+  title="Delete Student Record?"
+  [message]="'Are you sure you want to delete ' + deletingStudent()?.firstName + ' (' + deletingStudent()?.admissionNo + ')?'"
+  confirmLabel="Delete Student"
+  (confirmed)="confirmDelete()"
+  (cancelled)="deletingStudent.set(null)"
+/>

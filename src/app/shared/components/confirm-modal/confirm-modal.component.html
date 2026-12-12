@@ -1,0 +1,31 @@
+@if (open()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-fade-up">
+    <div class="erp-card w-full max-w-md p-6 space-y-4 shadow-2xl" role="alertdialog" aria-modal="true">
+      <div class="flex items-start gap-3">
+        <div
+          class="w-10 h-10 rounded-xl flex items-center justify-center text-lg shrink-0"
+          [class]="tone() === 'danger' ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400' : 'bg-blue-500/15 text-blue-600 dark:text-blue-400'"
+        >
+          {{ tone() === 'danger' ? '⚠️' : 'ℹ️' }}
+        </div>
+        <div>
+          <h3 class="font-display font-bold text-lg text-slate-900 dark:text-white">{{ title() }}</h3>
+          <p class="mt-1 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{{ message() }}</p>
+        </div>
+      </div>
+
+      <div class="pt-2 flex justify-end gap-2.5">
+        <button type="button" (click)="cancelled.emit()" class="erp-btn-secondary py-2 px-4 text-xs">Cancel</button>
+        <button
+          type="button"
+          (click)="confirmed.emit()"
+          [class]="tone() === 'danger'
+            ? 'px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white shadow-sm transition-all active:scale-[0.98]'
+            : 'erp-btn-primary py-2 px-4 text-xs'"
+        >
+          {{ confirmLabel() }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

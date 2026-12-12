@@ -1,0 +1,104 @@
+<div class="space-y-6">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <h1 class="font-display text-2xl font-bold text-slate-900 dark:text-white">Exam Marks &amp; Class Merit List</h1>
+      <p class="text-sm text-slate-500 dark:text-slate-400">Enter marks per subject and view automatic CBSE grades, ranks, and class averages.</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <select [(ngModel)]="classCode" name="classCode" (change)="loadClassData()" class="erp-input w-36">
+        @for (c of classes(); track c.id) {
+          <option [value]="c.classCode">{{ c.displayName }} ({{ c.section }})</option>
+        }
+      </select>
+      <select [(ngModel)]="selectedExamId" name="selectedExamId" (change)="loadMeritList()" class="erp-input w-44">
+        @for (e of exams(); track e.id) {
+          <option [ngValue]="e.id">{{ e.name }} ({{ e.examType }})</option>
+        }
+      </select>
+      <select [(ngModel)]="selectedSubjectId" name="selectedSubjectId" class="erp-input w-40">
+        @for (s of subjects(); track s.id) {
+          <option [ngValue]="s.id">{{ s.name }}</option>
+        }
+      </select>
+      <button type="button" (click)="saveMarks()" class="erp-btn-primary">Save Marks</button>
+    </div>
+  </div>
+
+  <!-- Bulk Marks Entry -->
+  <div class="erp-card overflow-hidden">
+    <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 font-display font-bold text-sm">
+      Bulk Marks Entry — Class {{ classCode }}
+    </div>
+    <table class="w-full text-sm text-left">
+      <thead class="bg-slate-50 dark:bg-slate-800/60 text-xs uppercase text-slate-500 border-b border-slate-200 dark:border-slate-800">
+        <tr>
+          <th class="px-5 py-3">Admission No</th>
+          <th class="px-5 py-3">Student</th>
+          <th class="px-5 py-3 text-right">Marks Obtained</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+        @for (s of students(); track s.id) {
+          <tr>
+            <td class="px-5 py-3 font-mono text-xs">{{ s.admissionNo }}</td>
+            <td class="px-5 py-3 font-semibold">{{ s.firstName }} {{ s.lastName || '' }}</td>
+            <td class="px-5 py-3 text-right">
+              <input
+                type="number"
+                min="0"
+                max="100"
+                [ngModel]="marksMap()[s.id]"
+                (ngModelChange)="setMark(s.id, $event)"
+                [name]="'m_' + s.id"
+                class="erp-input w-28 text-right tabular-nums inline-block"
+              />
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="3" class="px-5 py-6 text-center text-slate-500">No students in Class {{ classCode }}.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Class Merit List -->
+  @if (meritSheet(); as sheet) {
+    <div class="erp-card overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+        <div class="font-display font-bold text-base">Merit List — {{ sheet.exam.name }}</div>
+        <div class="text-xs text-slate-500 space-x-4">
+          <span>Evaluated: <b>{{ sheet.totalStudentsEvaluated }}</b></span>
+          <span>Pass: <b class="text-emerald-600">{{ sheet.passedCount }}</b></span>
+          <span>Avg: <b>{{ sheet.classAveragePercentage }}%</b></span>
+          <span>Topper: <b>{{ sheet.highestPercentage }}%</b></span>
+        </div>
+      </div>
+      <table class="w-full text-sm text-left">
+        <thead class="bg-slate-50 dark:bg-slate-800/60 text-xs uppercase text-slate-500 border-b border-slate-200 dark:border-slate-800">
+          <tr>
+            <th class="px-5 py-3">Rank</th>
+            <th class="px-5 py-3">Student</th>
+            <th class="px-5 py-3 text-right">Total</th>
+            <th class="px-5 py-3 text-right">%</th>
+            <th class="px-5 py-3">Grade</th>
+            <th class="px-5 py-3">Result</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+          @for (r of sheet.meritList; track r.studentId) {
+            <tr>
+              <td class="px-5 py-3 font-bold text-indigo-600 dark:text-indigo-400">#{{ r.rank }}</td>
+              <td class="px-5 py-3 font-semibold">{{ r.studentName }} <span class="text-xs text-slate-400">({{ r.admissionNo }})</span></td>
+              <td class="px-5 py-3 text-right tabular-nums">{{ r.totalObtained }} / {{ r.totalMaxMarks }}</td>
+              <td class="px-5 py-3 text-right tabular-nums font-bold">{{ r.percentage }}%</td>
+              <td class="px-5 py-3 font-bold">{{ r.grade }}</td>
+              <td class="px-5 py-3"><app-status-badge [status]="r.resultStatus === 'PASS' ? 'ACTIVE' : 'OVERDUE'" /></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6" class="px-5 py-6 text-center text-slate-500">Save marks above to generate the merit list.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>

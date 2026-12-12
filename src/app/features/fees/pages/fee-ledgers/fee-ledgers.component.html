@@ -1,0 +1,119 @@
+<div class="space-y-6">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <h1 class="font-display text-2xl font-bold text-slate-900 dark:text-white">Fee Ledgers &amp; Collection</h1>
+      <p class="text-sm text-slate-500 dark:text-slate-400">
+        Apply scholarships/discounts, late charges, and record idempotent payments.
+      </p>
+    </div>
+
+    <div class="inline-flex p-1 rounded-xl bg-slate-200/70 dark:bg-slate-800 gap-1">
+      @for (st of statuses; track st) {
+        <button
+          type="button"
+          (click)="selectStatus(st)"
+          class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200"
+          [class]="statusFilter() === st ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+        >
+          {{ st }}
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (loading()) {
+    <app-skeleton-loader [rows]="5" />
+  } @else {
+    <div class="erp-card overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-50 dark:bg-slate-800/60 text-xs uppercase text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+            <tr>
+              <th class="px-5 py-3.5">Ledger</th>
+              <th class="px-5 py-3.5">Student</th>
+              <th class="px-5 py-3.5">Due Date</th>
+              <th class="px-5 py-3.5 text-right">Net Payable</th>
+              <th class="px-5 py-3.5 text-right">Remaining</th>
+              <th class="px-5 py-3.5">Status</th>
+              <th class="px-5 py-3.5 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+            @for (l of ledgers(); track l.id) {
+              <tr>
+                <td class="px-5 py-4 font-mono text-xs">#{{ l.id }}</td>
+                <td class="px-5 py-4 font-semibold">Student #{{ l.studentId }}</td>
+                <td class="px-5 py-4 text-slate-500 font-mono text-xs">{{ l.dueDate }}</td>
+                <td class="px-5 py-4 text-right tabular-nums">
+                  <div class="font-semibold">{{ (l.netDueAmount ?? l.dueAmount) | inrCurrency }}</div>
+                  @if ((l.discountAmount ?? 0) > 0 || (l.lateFeeAmount ?? 0) > 0) {
+                    <div class="text-[11px] text-slate-400">
+                      @if ((l.discountAmount ?? 0) > 0) {
+                        <span class="text-emerald-600">-{{ l.discountAmount | inrCurrency }}</span>
+                      }
+                      @if ((l.lateFeeAmount ?? 0) > 0) {
+                        <span class="text-rose-500 ml-1">+{{ l.lateFeeAmount | inrCurrency }}</span>
+                      }
+                    </div>
+                  }
+                </td>
+                <td class="px-5 py-4 text-right font-semibold tabular-nums text-amber-600 dark:text-amber-400">
+                  {{ l.remainingAmount | inrCurrency }}
+                </td>
+                <td class="px-5 py-4"><app-status-badge [status]="l.status" /></td>
+                <td class="px-5 py-4 text-right space-x-2">
+                  @if (l.status !== 'PAID') {
+                    <button type="button" (click)="openAdjust(l, 'DISCOUNT')" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline">
+                      Discount
+                    </button>
+                    <button type="button" (click)="openAdjust(l, 'LATE_FEE')" class="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline">
+                      Late Fee
+                    </button>
+                    <button type="button" (click)="activeLedger.set(l)" class="erp-btn-primary py-1.5 px-3 text-xs">
+                      Collect
+                    </button>
+                  } @else {
+                    <span class="text-xs text-emerald-600 dark:text-emerald-400 font-semibold">Settled</span>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="7" class="px-5 py-10 text-center text-slate-500">No {{ statusFilter() }} ledgers found.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>
+
+<app-payment-drawer [ledger]="activeLedger()" (closed)="activeLedger.set(null)" (paid)="load()" />
+
+<app-slide-drawer
+  [open]="!!adjustLedger()"
+  [title]="adjustMode() === 'DISCOUNT' ? 'Apply Scholarship / Discount' : 'Apply Late Fee Charge'"
+  subtitle="Updates net payable amount and recalculates ledger balance automatically."
+  (closed)="adjustLedger.set(null)"
+>
+  <form (ngSubmit)="submitAdjustment()" class="space-y-4">
+    @if (adjustMode() === 'DISCOUNT') {
+      <div>
+        <label class="erp-label">Discount Amount (INR)</label>
+        <input [(ngModel)]="discountAmount" name="discountAmount" type="number" min="0" required class="erp-input" />
+      </div>
+      <div>
+        <label class="erp-label">Reason / Scholarship Name</label>
+        <input [(ngModel)]="discountReason" name="discountReason" required placeholder="Merit Scholarship 10%" class="erp-input" />
+      </div>
+    } @else {
+      <div>
+        <label class="erp-label">Late Fee Charge (INR)</label>
+        <input [(ngModel)]="lateFeeAmount" name="lateFeeAmount" type="number" min="0" required class="erp-input" />
+      </div>
+    }
+    <div class="pt-3 flex justify-end gap-2">
+      <button type="button" (click)="adjustLedger.set(null)" class="erp-btn-secondary">Cancel</button>
+      <button type="submit" class="erp-btn-primary">Apply Adjustment</button>
+    </div>
+  </form>
+</app-slide-drawer>

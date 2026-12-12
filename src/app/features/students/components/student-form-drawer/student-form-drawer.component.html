@@ -1,0 +1,124 @@
+<app-slide-drawer
+  [open]="open()"
+  [title]="isEditMode() ? 'Edit Student Profile' : 'Enroll New Student'"
+  [subtitle]="isEditMode() ? 'Update academic, personal, and guardian details.' : 'Enrolling automatically generates class fee ledgers for the active session.'"
+  (closed)="closed.emit()"
+>
+  <form (ngSubmit)="submit()" class="space-y-5">
+    <!-- Section 1: Admission & Class -->
+    <div class="space-y-3">
+      <div class="text-[11px] font-bold uppercase tracking-widest text-blue-600 dark:text-blue-400">Admission &amp; Class</div>
+      <div class="grid grid-cols-2 gap-3">
+        @if (!isEditMode()) {
+          <div>
+            <label class="erp-label">Admission No *</label>
+            <input [(ngModel)]="form.admissionNo" name="admissionNo" required placeholder="ADM-2026-001" class="erp-input" />
+          </div>
+        }
+        <div>
+          <label class="erp-label">Roll Number</label>
+          <input [(ngModel)]="form.rollNumber" name="rollNumber" placeholder="01" class="erp-input" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-3">
+        <div>
+          <label class="erp-label">Class *</label>
+          @if (classes().length > 0) {
+            <select [(ngModel)]="form.classId" name="classId" required class="erp-input">
+              @for (c of classes(); track c.id) {
+                <option [value]="c.classCode">{{ c.displayName }}</option>
+              }
+            </select>
+          } @else {
+            <input [(ngModel)]="form.classId" name="classId" required placeholder="10" class="erp-input" />
+          }
+        </div>
+        <div>
+          <label class="erp-label">Section</label>
+          <input [(ngModel)]="form.section" name="section" placeholder="A" class="erp-input" />
+        </div>
+        <div>
+          <label class="erp-label">Batch</label>
+          <input [(ngModel)]="form.batchName" name="batchName" placeholder="Morning" class="erp-input" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        @if (!isEditMode()) {
+          <div>
+            <label class="erp-label">Academic Year</label>
+            <select [(ngModel)]="form.academicYearId" name="academicYearId" class="erp-input">
+              @for (y of academicYears(); track y.id) {
+                <option [ngValue]="y.id">{{ y.name }}{{ y.active ? ' (Active)' : '' }}</option>
+              }
+            </select>
+          </div>
+        } @else {
+          <div>
+            <label class="erp-label">Status</label>
+            <select [(ngModel)]="form.status" name="status" class="erp-input">
+              <option value="ACTIVE">ACTIVE</option>
+              <option value="LEFT">LEFT</option>
+              <option value="INACTIVE">INACTIVE</option>
+              <option value="GRADUATED">GRADUATED</option>
+            </select>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Section 2: Personal Details -->
+    <div class="space-y-3 pt-2 border-t border-slate-200 dark:border-slate-800">
+      <div class="text-[11px] font-bold uppercase tracking-widest text-blue-600 dark:text-blue-400">Personal Details</div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="erp-label">First Name *</label><input [(ngModel)]="form.firstName" name="firstName" required placeholder="Aarav" class="erp-input" /></div>
+        <div><label class="erp-label">Last Name</label><input [(ngModel)]="form.lastName" name="lastName" placeholder="Sharma" class="erp-input" /></div>
+      </div>
+      <div class="grid grid-cols-3 gap-3">
+        <div>
+          <label class="erp-label">Gender</label>
+          <select [(ngModel)]="form.gender" name="gender" class="erp-input">
+            <option value="">Select</option>
+            <option value="MALE">Male</option>
+            <option value="FEMALE">Female</option>
+            <option value="OTHER">Other</option>
+          </select>
+        </div>
+        <div><label class="erp-label">DOB</label><input [(ngModel)]="form.dateOfBirth" name="dateOfBirth" type="date" class="erp-input" /></div>
+        <div><label class="erp-label">Blood Group</label><input [(ngModel)]="form.bloodGroup" name="bloodGroup" placeholder="O+" class="erp-input" /></div>
+      </div>
+    </div>
+
+    <!-- Section 3: Guardian & Contact -->
+    <div class="space-y-3 pt-2 border-t border-slate-200 dark:border-slate-800">
+      <div class="text-[11px] font-bold uppercase tracking-widest text-blue-600 dark:text-blue-400">Parent / Guardian</div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="erp-label">Father Name</label><input [(ngModel)]="form.fatherName" name="fatherName" placeholder="Rajesh Sharma" class="erp-input" /></div>
+        <div><label class="erp-label">Mother Name</label><input [(ngModel)]="form.motherName" name="motherName" placeholder="Sunita Sharma" class="erp-input" /></div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="erp-label">Parent Phone</label><input [(ngModel)]="form.parentPhone" name="parentPhone" placeholder="9876543210" class="erp-input" /></div>
+        <div><label class="erp-label">Parent Email</label><input [(ngModel)]="form.parentEmail" name="parentEmail" type="email" placeholder="parent@email.com" class="erp-input" /></div>
+      </div>
+      <div><label class="erp-label">Address</label><input [(ngModel)]="form.address" name="address" placeholder="Sector 62, Noida, UP" class="erp-input" /></div>
+    </div>
+
+    @if (!isEditMode()) {
+      <div class="space-y-3 pt-2 border-t border-slate-200 dark:border-slate-800">
+        <div class="text-[11px] font-bold uppercase tracking-widest text-slate-400">Optional Student Portal Login</div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="erp-label">Login Email</label><input [(ngModel)]="form.studentLoginEmail" name="studentLoginEmail" type="email" placeholder="aarav@school.com" class="erp-input" /></div>
+          <div><label class="erp-label">Password</label><input [(ngModel)]="form.studentLoginPassword" name="studentLoginPassword" type="password" placeholder="Student@123" class="erp-input" /></div>
+        </div>
+      </div>
+    }
+
+    <div class="pt-4 flex justify-end gap-3">
+      <button type="button" (click)="closed.emit()" class="erp-btn-secondary">Cancel</button>
+      <button type="submit" [disabled]="submitting()" class="erp-btn-primary">
+        {{ submitting() ? 'Saving...' : (isEditMode() ? 'Save Changes' : 'Enroll Student') }}
+      </button>
+    </div>
+  </form>
+</app-slide-drawer>

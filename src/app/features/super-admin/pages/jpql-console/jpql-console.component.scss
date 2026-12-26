@@ -9,9 +9,9 @@
   }
 }
 
-@media (min-width: 1536px) {
+@media (min-width: 1280px) {
   .query-result-grid-active {
-    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   }
 }
 

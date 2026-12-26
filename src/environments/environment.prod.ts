@@ -1,5 +1,5 @@
 export const environment = {
   // env Setup
   production: true,
-  apiBaseUrl: '/api/v1',
+  apiBaseUrl: 'https://server-school-management-system.onrender.com',
 };

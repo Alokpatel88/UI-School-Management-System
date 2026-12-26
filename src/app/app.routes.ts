@@ -45,6 +45,13 @@ export const routes: Routes = [
             (m) => m.SchoolsListComponent
           ),
       },
+      {
+        path: 'jpql',
+        loadComponent: () =>
+          import('@features/super-admin/pages/jpql-console/jpql-console.component').then(
+            (m) => m.JpqlConsoleComponent
+          ),
+      },
     ],
   },
   {

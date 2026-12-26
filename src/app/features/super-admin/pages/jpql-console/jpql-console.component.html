@@ -1,0 +1,225 @@
+<div class="space-y-5">
+  <div class="grid grid-cols-1 xl:grid-cols-4 gap-5 items-start" [class.reference-collapsed]="!referenceOpen()">
+    <section class="space-y-5 min-w-0 xl:col-span-3">
+      <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 class="font-display text-2xl font-bold text-slate-900 dark:text-white">JPQL Query Console</h1>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Run read and write queries against the platform database.</p>
+        </div>
+        <button
+          type="button"
+          class="erp-btn-secondary shrink-0"
+          (click)="referenceOpen.set(!referenceOpen())"
+          [attr.aria-expanded]="referenceOpen()"
+          aria-controls="entity-reference"
+        >
+          {{ referenceOpen() ? 'Hide' : 'Show' }} Entity Reference
+        </button>
+      </header>
+
+      <section class="erp-card p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900 dark:text-white">Query</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Use Ctrl + Enter (or ⌘ + Enter) to execute.</p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            class="mode-switch"
+            [class.mode-switch-active]="nativeSql()"
+            [attr.aria-checked]="nativeSql()"
+            (click)="nativeSql.set(!nativeSql())"
+          >
+            <span class="mode-switch-track"><span class="mode-switch-thumb"></span></span>
+            <span>{{ nativeSql() ? 'Native SQL' : 'JPQL' }}</span>
+          </button>
+        </div>
+
+        <label class="sr-only" for="jpql-query-editor">JPQL or SQL query</label>
+        <textarea
+          #queryEditor
+          id="jpql-query-editor"
+          class="query-editor"
+          [value]="query()"
+          (input)="updateQuery($event)"
+          (keydown)="onEditorKeydown($event)"
+          [placeholder]="nativeSql() ? 'SELECT * FROM public.users' : 'SELECT u FROM User u'"
+          spellcheck="false"
+          autocapitalize="off"
+          autocomplete="off"
+        ></textarea>
+
+        <div class="space-y-2">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Quick samples</span>
+          <div class="flex flex-wrap gap-2">
+            @for (sample of sampleQueries; track sample.label) {
+              <button
+                type="button"
+                class="sample-chip"
+                (click)="applySample(sample)"
+              >
+                {{ sample.label }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-t border-slate-200 dark:border-slate-800 pt-4">
+          <div class="max-w-40">
+            <label for="max-results" class="erp-label">Max Results</label>
+            <input
+              id="max-results"
+              type="number"
+              min="1"
+              step="1"
+              class="erp-input"
+              placeholder="All rows"
+              [value]="maxResultsInput()"
+              (input)="updateMaxResults($event)"
+            />
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" class="erp-btn-secondary" (click)="clearQuery()">Clear</button>
+            <button type="button" class="erp-btn-primary min-w-32" [disabled]="loading()" (click)="executeQuery()">
+              @if (loading()) {
+                <span class="spinner" aria-hidden="true"></span>
+                Running...
+              } @else {
+                Run Query
+              }
+            </button>
+          </div>
+        </div>
+      </section>
+
+      @if (resultError()) {
+        <div class="alert-error" role="alert">
+          <span class="text-lg" aria-hidden="true">!</span>
+          <p>{{ resultError() }}</p>
+        </div>
+      }
+
+      @if (result(); as queryResult) {
+        @if (isReadResult()) {
+          <section class="erp-card overflow-hidden">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="result-badge result-badge-primary">{{ queryResult.queryType }}</span>
+                <span class="result-badge">{{ queryResult.rowCount }} rows</span>
+                <span class="result-badge">{{ queryResult.executionTimeMs }} ms</span>
+              </div>
+              <button type="button" class="erp-btn-secondary !py-2 !text-xs" (click)="copyJson()">Copy JSON</button>
+            </div>
+            @if (copyNotice()) {
+              <p class="px-5 pt-3 text-xs text-slate-500 dark:text-slate-400" role="status">{{ copyNotice() }}</p>
+            }
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 dark:bg-slate-800/60 text-xs uppercase text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                  <tr>
+                    @for (column of queryResult.columns; track column) {
+                      <th class="px-4 py-3.5 whitespace-nowrap">{{ column }}</th>
+                    }
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+                  @for (row of queryResult.rows; track $index) {
+                    <tr>
+                      @for (column of queryResult.columns; track column) {
+                        <td class="px-4 py-3.5 text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                          {{ displayCell(row[column]) }}
+                        </td>
+                      }
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td [attr.colspan]="queryResult.columns.length || 1" class="px-5 py-10 text-center text-slate-500">
+                        No rows returned.
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        } @else {
+          <section class="alert-success" role="status">
+            <span class="success-icon" aria-hidden="true">✓</span>
+            <div class="min-w-0 flex-1">
+              <h2 class="font-semibold text-emerald-800 dark:text-emerald-200">Query executed successfully</h2>
+              <p class="mt-1 text-sm text-emerald-700 dark:text-emerald-300">
+                {{ queryResult.queryType }} affected {{ queryResult.affectedRows ?? 0 }} rows in {{ queryResult.executionTimeMs }} ms.
+              </p>
+            </div>
+            <button type="button" class="erp-btn-secondary !py-2 !text-xs" (click)="copyJson()">Copy JSON</button>
+          </section>
+          @if (copyNotice()) {
+            <p class="text-xs text-slate-500 dark:text-slate-400" role="status">{{ copyNotice() }}</p>
+          }
+        }
+      }
+    </section>
+
+    @if (referenceOpen()) {
+      <aside id="entity-reference" class="erp-card p-4 space-y-4 min-w-0 xl:col-span-1">
+        <div>
+          <h2 class="font-display text-base font-bold text-slate-900 dark:text-white">Entity Reference</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Select a name to insert it at the editor cursor.</p>
+        </div>
+        <label class="sr-only" for="entity-search">Search entities and fields</label>
+        <input
+          id="entity-search"
+          type="search"
+          class="erp-input"
+          placeholder="Search entities or fields"
+          [value]="entitySearch()"
+          (input)="updateEntitySearch($event)"
+        />
+        @if (entitiesLoading()) {
+          <p class="text-sm text-slate-500 dark:text-slate-400 py-3">Loading entities...</p>
+        } @else if (entitiesError()) {
+          <div class="alert-error text-sm" role="alert">
+            <p>{{ entitiesError() }}</p>
+            <button type="button" class="text-xs font-semibold underline" (click)="loadEntities()">Retry</button>
+          </div>
+        } @else {
+          <div class="space-y-2 max-h-[34rem] overflow-y-auto pr-1">
+            @for (entity of filteredEntities(); track entity.entityName) {
+              <section class="entity-card">
+                <div class="flex items-center gap-1">
+                  <button
+                    type="button"
+                    class="flex-1 min-w-0 text-left px-3 py-2.5 text-sm font-semibold text-slate-800 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 truncate"
+                    (click)="insertReference(entity.entityName)"
+                    [title]="'Insert ' + entity.entityName"
+                  >
+                    {{ entity.entityName }}
+                  </button>
+                  <button
+                    type="button"
+                    class="px-3 py-2.5 text-slate-500 hover:text-blue-600 dark:hover:text-blue-400"
+                    (click)="expandedEntity.set(expandedEntity() === entity.entityName ? null : entity.entityName)"
+                    [attr.aria-expanded]="expandedEntity() === entity.entityName"
+                    [attr.aria-label]="(expandedEntity() === entity.entityName ? 'Collapse ' : 'Expand ') + entity.entityName"
+                  >
+                    {{ expandedEntity() === entity.entityName ? '−' : '+' }}
+                  </button>
+                </div>
+                @if (expandedEntity() === entity.entityName) {
+                  <div class="border-t border-slate-200 dark:border-slate-800 px-3 py-2 flex flex-wrap gap-1.5">
+                    @for (field of entity.fields; track field) {
+                      <button type="button" class="field-chip" (click)="insertReference(field)">{{ field }}</button>
+                    }
+                  </div>
+                }
+              </section>
+            } @empty {
+              <p class="text-sm text-slate-500 dark:text-slate-400 py-3">No matching entities or fields.</p>
+            }
+          </div>
+        }
+      </aside>
+    }
+  </div>
+</div>

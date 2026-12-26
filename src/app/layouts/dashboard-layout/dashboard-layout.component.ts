@@ -20,6 +20,7 @@ const ALL_NAV_GROUPS: NavGroup[] = [
     title: 'Platform',
     items: [
       { label: 'Schools Registry', route: '/admin/schools', icon: '🏫', roles: ['SUPER_ADMIN'] },
+      { label: 'JPQL Query', route: '/admin/jpql', icon: '🗃️', roles: ['SUPER_ADMIN'] },
     ],
   },
   {

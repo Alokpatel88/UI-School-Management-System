@@ -9,6 +9,19 @@
   }
 }
 
+@media (min-width: 1536px) {
+  .query-result-grid-active {
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  }
+}
+
+.query-result-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
 .erp-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
@@ -17,7 +30,8 @@
 }
 
 .query-editor {
-  min-height: 15rem;
+  height: 9rem;
+  min-height: 4rem;
   width: 100%;
   background-color: var(--bg-canvas);
   border: 1px solid var(--border-subtle);
@@ -37,7 +51,38 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-primary) 25%, transparent);
 }
 
-.mode-switch,
+.query-mode-toggle {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 0.125rem;
+  padding: 0.2rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.75rem;
+  background-color: var(--bg-subtle);
+}
+
+.query-mode-option {
+  border: 0;
+  border-radius: 0.55rem;
+  background: transparent;
+  color: var(--text-secondary);
+  padding: 0.45rem 0.7rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 0.15s, color 0.15s, box-shadow 0.15s;
+}
+
+.query-mode-option:hover {
+  color: var(--brand-primary);
+}
+
+.query-mode-option-active {
+  background-color: var(--bg-surface);
+  color: var(--brand-primary);
+  box-shadow: var(--shadow-card);
+}
+
 .sample-chip,
 .field-chip {
   display: inline-flex;
@@ -50,44 +95,6 @@
   transition: border-color 0.15s, color 0.15s, background-color 0.15s;
 }
 
-.mode-switch {
-  padding: 0.5rem 0.75rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
-.mode-switch-active {
-  border-color: var(--brand-primary);
-  color: var(--brand-primary);
-}
-
-.mode-switch-track {
-  display: inline-flex;
-  align-items: center;
-  width: 2.25rem;
-  height: 1.25rem;
-  padding: 0.125rem;
-  border-radius: 999px;
-  background: #cbd5e1;
-  transition: background-color 0.15s;
-}
-
-.mode-switch-active .mode-switch-track {
-  background: var(--brand-primary);
-}
-
-.mode-switch-thumb {
-  width: 1rem;
-  height: 1rem;
-  border-radius: 50%;
-  background: white;
-  transition: transform 0.15s;
-}
-
-.mode-switch-active .mode-switch-thumb {
-  transform: translateX(1rem);
-}
-
 .sample-chip,
 .field-chip {
   padding: 0.375rem 0.625rem;
@@ -96,8 +103,7 @@
 }
 
 .sample-chip:hover,
-.field-chip:hover,
-.mode-switch:hover {
+.field-chip:hover {
   border-color: var(--brand-primary);
   color: var(--brand-primary);
 }

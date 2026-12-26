@@ -170,11 +170,39 @@ export class JpqlConsoleComponent implements OnInit {
     );
   }
 
+  downloadExcelCsv(): void {
+    const result = this.result();
+    if (!result) return;
+
+    const rows = [
+      result.columns.map((column) => this.csvCell(column)).join(','),
+      ...result.rows.map((row) =>
+        result.columns.map((column) => this.csvCell(row[column])).join(',')
+      ),
+    ];
+    const csv = `\uFEFF${rows.join('\r\n')}`;
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `jpql-query-result-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+  }
+
   displayCell(value: unknown): string {
     if (value === null || value === undefined) return 'null';
     if (typeof value === 'string') return value;
     if (typeof value === 'object') return JSON.stringify(value) ?? String(value);
     return String(value);
+  }
+
+  private csvCell(value: unknown): string {
+    let text = this.displayCell(value);
+    if (typeof value === 'string' && /^\s*[=+\-@]/.test(text)) {
+      text = `'${text}`;
+    }
+    return `"${text.replace(/"/g, '""')}"`;
   }
 
   private errorMessage(error: unknown, fallback: string): string {

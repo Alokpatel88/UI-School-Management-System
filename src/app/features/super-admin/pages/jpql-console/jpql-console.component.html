@@ -11,29 +11,40 @@
           class="erp-btn-secondary shrink-0"
           (click)="referenceOpen.set(!referenceOpen())"
           [attr.aria-expanded]="referenceOpen()"
-          aria-controls="entity-reference"
+          [attr.aria-controls]="referenceOpen() ? 'entity-reference' : null"
         >
           {{ referenceOpen() ? 'Hide' : 'Show' }} Entity Reference
         </button>
       </header>
 
-      <section class="erp-card p-4 sm:p-5 space-y-4">
+      <div class="query-result-grid" [class.query-result-grid-active]="!!result()">
+        <div class="space-y-5 min-w-0">
+          <section class="erp-card p-4 sm:p-5 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 class="text-sm font-bold text-slate-900 dark:text-white">Query</h2>
             <p class="text-xs text-slate-500 dark:text-slate-400">Use Ctrl + Enter (or ⌘ + Enter) to execute.</p>
           </div>
-          <button
-            type="button"
-            role="switch"
-            class="mode-switch"
-            [class.mode-switch-active]="nativeSql()"
-            [attr.aria-checked]="nativeSql()"
-            (click)="nativeSql.set(!nativeSql())"
-          >
-            <span class="mode-switch-track"><span class="mode-switch-thumb"></span></span>
-            <span>{{ nativeSql() ? 'Native SQL' : 'JPQL' }}</span>
-          </button>
+          <div class="query-mode-toggle" role="group" aria-label="Query language">
+            <button
+              type="button"
+              class="query-mode-option"
+              [class.query-mode-option-active]="!nativeSql()"
+              [attr.aria-pressed]="!nativeSql()"
+              (click)="nativeSql.set(false)"
+            >
+              JPQL
+            </button>
+            <button
+              type="button"
+              class="query-mode-option"
+              [class.query-mode-option-active]="nativeSql()"
+              [attr.aria-pressed]="nativeSql()"
+              (click)="nativeSql.set(true)"
+            >
+              Native SQL
+            </button>
+          </div>
         </div>
 
         <label class="sr-only" for="jpql-query-editor">JPQL or SQL query</label>
@@ -49,6 +60,7 @@
           autocapitalize="off"
           autocomplete="off"
         ></textarea>
+        <p class="-mt-2 text-[11px] text-slate-400 dark:text-slate-500">Drag the bottom edge to resize this editor.</p>
 
         <div class="space-y-2">
           <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Quick samples</span>
@@ -91,25 +103,29 @@
             </button>
           </div>
         </div>
-      </section>
+          </section>
 
-      @if (resultError()) {
-        <div class="alert-error" role="alert">
-          <span class="text-lg" aria-hidden="true">!</span>
-          <p>{{ resultError() }}</p>
+          @if (resultError()) {
+            <div class="alert-error" role="alert">
+              <span class="text-lg" aria-hidden="true">!</span>
+              <p>{{ resultError() }}</p>
+            </div>
+          }
         </div>
-      }
 
-      @if (result(); as queryResult) {
-        @if (isReadResult()) {
-          <section class="erp-card overflow-hidden">
+        @if (result(); as queryResult) {
+          @if (isReadResult()) {
+            <section class="erp-card overflow-hidden min-w-0">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-5 py-4 border-b border-slate-200 dark:border-slate-800">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="result-badge result-badge-primary">{{ queryResult.queryType }}</span>
                 <span class="result-badge">{{ queryResult.rowCount }} rows</span>
                 <span class="result-badge">{{ queryResult.executionTimeMs }} ms</span>
               </div>
-              <button type="button" class="erp-btn-secondary !py-2 !text-xs" (click)="copyJson()">Copy JSON</button>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" class="erp-btn-secondary !py-2 !text-xs" (click)="downloadExcelCsv()">Export to Excel (CSV)</button>
+                <button type="button" class="erp-btn-secondary !py-2 !text-xs" (click)="copyJson()">Copy JSON</button>
+              </div>
             </div>
             @if (copyNotice()) {
               <p class="px-5 pt-3 text-xs text-slate-500 dark:text-slate-400" role="status">{{ copyNotice() }}</p>
@@ -142,23 +158,26 @@
                 </tbody>
               </table>
             </div>
-          </section>
-        } @else {
-          <section class="alert-success" role="status">
-            <span class="success-icon" aria-hidden="true">✓</span>
-            <div class="min-w-0 flex-1">
-              <h2 class="font-semibold text-emerald-800 dark:text-emerald-200">Query executed successfully</h2>
-              <p class="mt-1 text-sm text-emerald-700 dark:text-emerald-300">
-                {{ queryResult.queryType }} affected {{ queryResult.affectedRows ?? 0 }} rows in {{ queryResult.executionTimeMs }} ms.
-              </p>
+            </section>
+          } @else {
+            <div class="space-y-3">
+              <section class="alert-success" role="status">
+                <span class="success-icon" aria-hidden="true">✓</span>
+                <div class="min-w-0 flex-1">
+                  <h2 class="font-semibold text-emerald-800 dark:text-emerald-200">Query executed successfully</h2>
+                  <p class="mt-1 text-sm text-emerald-700 dark:text-emerald-300">
+                    {{ queryResult.queryType }} affected {{ queryResult.affectedRows ?? 0 }} rows in {{ queryResult.executionTimeMs }} ms.
+                  </p>
+                </div>
+                <button type="button" class="erp-btn-secondary !py-2 !text-xs" (click)="copyJson()">Copy JSON</button>
+              </section>
+              @if (copyNotice()) {
+                <p class="text-xs text-slate-500 dark:text-slate-400" role="status">{{ copyNotice() }}</p>
+              }
             </div>
-            <button type="button" class="erp-btn-secondary !py-2 !text-xs" (click)="copyJson()">Copy JSON</button>
-          </section>
-          @if (copyNotice()) {
-            <p class="text-xs text-slate-500 dark:text-slate-400" role="status">{{ copyNotice() }}</p>
           }
         }
-      }
+      </div>
     </section>
 
     @if (referenceOpen()) {
